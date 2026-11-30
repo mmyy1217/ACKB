@@ -82,7 +82,7 @@ def build(source, output, site=False):
     knowledge['ptx']['forms'] = json.loads((ROOT / 'data/ptx/forms.json').read_text())
     scripts = '\n'.join((ROOT / 'web' / name).read_text() for name in [
         'loading.js', 'knowledge.js', 'ptx-reader.js', 'ccec-static.js', 'ccec-ops.js',
-        'ccec-a5.js', 'ccec-calls.js', 'multi-backend.js', 'llvm-core.js', 'symbol-depth.js', 'hivm-defs.js', 'gap-insight.js', 'app.js'])
+        'ccec-a5.js', 'ccec-calls.js', 'nd2nz.js', 'multi-backend.js', 'llvm-core.js', 'symbol-depth.js', 'hivm-defs.js', 'gap-insight.js', 'app.js'])
     style = (ROOT / 'web/style.css').read_text()
     from site_build import inline_json, build_site
     for asset in sorted((ROOT / 'web/insights/files').glob('a5-gap-*.*')):

@@ -565,3 +565,15 @@ body.data-loading #ascendc-map {display:none}
 .alignment-browser .gap-results td:nth-child(-n+3) {font-family:var(--mono)}
 .alignment-browser th label {display:grid;gap:3px}
 .alignment-browser th :is(input,select) {box-sizing:border-box;width:100%;min-width:0;font:inherit;font-weight:400}
+
+#nd2nz-demo .nd-controls,#nd2nz-demo .nd-fields,#nd2nz-demo .nd-views {display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin:.8rem 0}
+#nd2nz-demo .nd-fields label {display:grid;gap:.2rem;flex:1 1 11rem;min-width:0}
+#nd2nz-demo .nd-fields code,#nd2nz-demo small {font:11px monospace;color:#555}
+#nd2nz-demo input,#nd2nz-demo select {max-width:100%;min-width:0}
+#nd2nz-demo .nd-views section {flex:1 1 16rem;min-width:0;border:1px solid #ccc;padding:.6rem}
+#nd2nz-demo .nd-views strong {margin-right:.6rem}
+.nd-line {display:grid;grid-template-columns:3.6em repeat(32,minmax(0,1fr));gap:1px;align-items:center;margin-top:4px}
+.nd-line i {height:.75rem;background:#eee}
+.nd-line .nd-hit {background:#303030}
+.nd-line .nd-zero {background:repeating-linear-gradient(45deg,#888 0 1px,#fff 1px 3px)}
+.nd-line .nd-done {background:#aaa}

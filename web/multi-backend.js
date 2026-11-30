@@ -113,6 +113,10 @@ function renderAscendcDetail(r) {
   const activeForm = forms[Number(state.opForm)] || forms[0] || {signature: item.name, parameters: [], source: item.source};
   const tabs = [['definition', isBasic ? '接口与调用链' : '底层原语与调用链'], ['source', '源码与条件'], ['experiments', '验证状态']];
 
+  const hasAnimation = item.id === 'ascendc_capi_asc_copy_gm2l1_nd2nz';
+  if (hasAnimation) tabs.splice(1, 0, ['animation', '交互演示']);
+  if (!tabs.some(([id]) => id === state.tab)) state.tab = 'definition';
+
   const calleesHTML = (item.ccec_callees || []).length
     ? `<table class="parameter-table"><thead><tr><th>候选 CCEC 符号</th><th>候选入口性质</th><th>候选 CCEC builtin</th></tr></thead><tbody>${item.ccec_callees.map(c => {
       const calleeRefId = (c.wrapper_record_ids || []).find(id => Boolean(lookupRecord(id))) || (c.entry_record_ids || []).find(id => Boolean(lookupRecord(id)));
@@ -126,7 +130,9 @@ function renderAscendcDetail(r) {
     : '';
 
   let body = '';
-  if (state.tab === 'source') {
+  if (state.tab === 'animation') {
+    body = '<section id="nd2nz-demo"></section>';
+  } else if (state.tab === 'source') {
     const declSha = ascendcData.files?.[item.source.file]?.sha256 || '';
     const implSha = item.impl_source ? (ascendcData.files?.[item.impl_source.file]?.sha256 || '') : '';
     body = `<h3>声明来源</h3><p class="source-ref">${esc(sourceLabel(item.source))}</p>${declSha ? `<p class="condition">SHA-256 ${esc(declSha)}</p>` : ''}${item.impl_source ? `<h3>候选实现来源</h3><p class="source-ref">${esc(sourceLabel(item.impl_source))}</p>${implSha ? `<p class="condition">SHA-256 ${esc(implSha)}</p>` : ''}` : ''}<h3>源码摘录（候选实现 / 声明）</h3><pre><code>${esc(item.excerpt || activeForm.signature)}</code></pre><div class="callout">静态提取自 CANN ${esc(ascendcData.version)} 头文件，未完成 C++ 重载解析或设备验证。</div>`;
@@ -138,6 +144,7 @@ function renderAscendcDetail(r) {
 
   pane.innerHTML = `<div class="detail-heading"><h2>${esc(item.name)}</h2><div class="detail-domain"><span>${esc(item.group)}</span><span>${esc(item.family)}</span></div>${item.namespace ? `<div class="qualified">${esc(item.namespace)}::${esc(item.name)}</div>` : ''}<div class="detail-actions"><button id="back-to-list" class="mobile-return text-button">返回列表</button><button id="copy-signature" class="quiet-button">复制签名</button><button id="copy-link" class="quiet-button">复制链接</button><span class="detail-status">${isBasic ? 'AscendC 基础 C++ API' : 'AscendC C / SIMT API'}</span></div></div><div class="detail-tabs" role="tablist" aria-label="详情内容">${tabs.map(([id, title]) => `<button id="tab-${id}" role="tab" data-tab="${id}" aria-controls="detail-content" tabindex="${state.tab === id ? 0 : -1}" aria-selected="${state.tab === id}">${title}</button>`).join('')}</div><div class="detail-body" id="detail-content" role="tabpanel" aria-labelledby="tab-${state.tab}">${body}</div>`;
 
+  if (state.tab === 'animation') mountNd2nz(pane.querySelector('#nd2nz-demo'));
   if ($('#ascendc-form')) {
     $('#ascendc-form').onchange = e => {
       state.opForm = e.target.value;
@@ -160,6 +167,15 @@ function renderAscendcDetail(r) {
     renderAscendcDetail(r);
     $('#tab-' + state.tab).focus();
   });
+  pane.querySelector('[role="tablist"]').onkeydown = e => {
+    const buttons = [...pane.querySelectorAll('[data-tab]')];
+    const current = buttons.indexOf(e.target);
+    if (current < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length-1 :
+      (current + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].click();
+  };
   appendLLVMRelations(pane,r.id);
   wireOpLinks(pane);
 }
