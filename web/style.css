@@ -577,3 +577,21 @@ body.data-loading #ascendc-map {display:none}
 .nd-line .nd-hit {background:#303030}
 .nd-line .nd-zero {background:repeating-linear-gradient(45deg,#888 0 1px,#fff 1px 3px)}
 .nd-line .nd-done {background:#aaa}
+
+#nd2nz-demo {container-type:inline-size}
+#nd2nz-demo h3 {font-size:1.2rem;line-height:1.35}
+#nd2nz-demo .nd-board {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1rem 0 .4rem}
+.nd-board section {min-width:0}
+.nd-board strong,.nd-board small {display:block}
+.nd-board small {margin:.25rem 0 .5rem}
+.nd-matrix {display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px}
+.nd-chip {font:600 11px/1.45 monospace;text-align:center;border-radius:2px;color:#125246;background:#d8eee6;overflow:hidden}
+.nd-group-1 {color:#234b83;background:#dce9fa}
+.nd-group-2 {color:#633687;background:#efdef7}
+.nd-group-3 {color:#874519;background:#fae7d6}
+.nd-chip.pending {background:#f3f3f3;color:#656565}
+.nd-chip.current {background:#163c35;color:white;outline:2px solid #163c35;outline-offset:-1px}
+#nd2nz-demo [data-status] {border-left:3px solid #315b52;padding:.45rem .65rem;background:#f4f7f6;line-height:1.55}
+#nd2nz-demo .nd-controls {margin-bottom:1rem}
+#nd2nz-demo details {border-top:1px solid #ddd;padding:.55rem 0}
+#nd2nz-demo [data-play] {background:#193d36;color:white;border:1px solid #193d36}

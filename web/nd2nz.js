@@ -10,13 +10,13 @@ function mountNd2nz(root) {
     ['dst_nz_matrix_stride', 'L1 张距 · 32 B', 32, 0, 65535]
   ];
   const cacheModes = ['NORMAL_FIRST_VICTIM', 'NORMAL_LAST_VICTIM', 'NORMAL_PERSISTENT', 'NOTALLOC_KEEP'];
-  root.innerHTML = `<h3>GM → L1 · FP16 ND→NZ</h3><p>每步跟踪一行中的一组列。两侧按物理地址排列，深色为本步，灰色为此前已搬，斜纹为本步补零。步序仅用于讲解。</p>
+  root.innerHTML = `<h3>一张矩阵，怎样从 ND 排成 NZ？</h3><p class="nd-intro" data-intro></p>
     <label>示例 <select data-preset><option>四张连续</option><option>单张</option><option>四张间隔存放</option><option>23 列尾部补零</option><option>SmallC0 · 3 列</option></select></label>
-    <div class="nd-controls"><button data-play>播放</button><button data-prev>上一步</button><button data-next>下一步</button><input data-seek type="range" aria-label="搬运进度"><output data-count></output></div>
-    <p data-status></p><div class="nd-views"></div><details open><summary>搬运参数 · dav-3510</summary><div class="nd-fields">${fields.map(([key,label,val,min,max])=>`<label>${label}<code>${key}</code><input name="${key}" type="number" value="${val}" min="${min}" max="${max}" step="1"></label>`).join('')}
+    <p class="nd-guide">左右两侧都从左到右、再换行读。点“下一步”，跟着同名色块看它在 L1 的位置。图中省略地址间隙。</p><div class="nd-board"></div><p data-status></p><div class="nd-controls"><button data-play>播放</button><button data-prev>上一步</button><button data-next>下一步</button><input data-seek type="range" aria-label="搬运进度"><output data-count></output></div>
+    <details><summary>查看字节地址与补零</summary><div class="nd-views"></div></details><details><summary>调整参数 · FP16 / dav-3510</summary><div class="nd-fields">${fields.map(([key,label,val,min,max])=>`<label>${label}<code>${key}</code><input name="${key}" type="number" value="${val}" min="${min}" max="${max}" step="1"></label>`).join('')}
     <label>L2 读策略<code>l2_cache_mode</code><select name="cache">${cacheModes.map(v=>`<option>${v}</option>`).join('')}</select></label>
     <label>列组模式<code>enable_small_c0</code><select name="small"><option value="0">标准 · 16 列</option><option value="1">SmallC0 · 4 列</option></select></label></div></details>
-    <pre><code data-call></code></pre><a href="https://asc.gitcode.com/api/SIMD-API/c_api/cube_datamove/cube_compute_load/asc_copy_gm2l1_nd2nz_arch_3510.html">3510 搬运接口说明</a>`;
+    <details><summary>查看对应的 Ascend C 代码</summary><pre><code data-call></code></pre></details><a href="https://asc.gitcode.com/api/SIMD-API/c_api/cube_datamove/cube_compute_load/asc_copy_gm2l1_nd2nz_arch_3510.html">3510 搬运接口说明</a>`;
   const q = s => root.querySelector(s);
   const input = key => q(`[name="${key}"]`);
   let frames = [], index = 0, timer, values;
@@ -29,7 +29,23 @@ function mountNd2nz(root) {
     q('[data-next]').disabled = index+1 >= frames.length;
     if (!frame) return;
     const {b,r,g,src,dst,width,valid} = frame;
-    q('[data-status]').textContent = `矩阵 ${b} · 行 ${r} · 列 ${g*width}–${g*width+valid-1}　GM +${src} B → L1 +${dst} B${valid<width ? ' · 行尾补零' : ''}`;
+    const groups = Math.ceil(values.d_value / width);
+    const name = group => String.fromCharCode(65 + group);
+    const matrix = frames.filter(f => f.b === b);
+    const ordered = [...matrix].sort((a,b) => a.dst-b.dst);
+    const panel = (title, subtitle, parts, output) => {
+      const cells = parts.map(f => {
+        const active = f === frame;
+        const pending = output && (f.r*groups + f.g > r*groups + g);
+        const address = output ? f.dst : f.src;
+        return `<span class="nd-chip nd-group-${f.g} ${active?'current':''} ${pending?'pending':''}" title="行 ${f.r} · 列 ${f.g*width}–${f.g*width+f.valid-1} · +${address} B">${name(f.g)}${f.r}</span>`;
+      }).join('');
+      return `<section><strong>${title}</strong><small>${subtitle}</small><div class="nd-matrix" style="--cols:${groups}">${cells}</div></section>`;
+    };
+    q('[data-intro]').textContent = `把每行按 ${width} 个 FP16 分组。A0 表示第 0 行的第一组，${groups>1?'B0 是同一行的第二组。':'A1 是下一行的第一组。'}`;
+    q('.nd-board').innerHTML = panel('GM · 输入','按矩阵的行读',matrix,false)
+      + panel('L1 · 输出','按写入地址排列 ↦',ordered,true);
+    q('[data-status]').textContent = `第 ${b+1}/${values.matrix_num} 张 · 搬 ${name(g)}${r}（行 ${r}，列 ${g*width}–${g*width+valid-1}）。GM +${src} B → L1 +${dst} B${valid<width ? '，余下 '+(width-valid)+' 个位置补 0' : ''}。`;
     // A sliding address window keeps large strides visible without allocating their gaps.
     const memory = (name, address, source) => {
       const start = Math.max(0, Math.floor(address/32)*32-32);
@@ -76,6 +92,7 @@ function mountNd2nz(root) {
     }
     if(error) frames=[];
     q('[data-call]').textContent=fieldError?'':`asc_set_gm2l1_nz_para(${v.matrix_num}, ${v.dst_nz_n_stride}, ${v.dst_nz_c0_stride}, ${v.dst_nz_matrix_stride});\nasc_copy_gm2l1_nd2nz(\n    (__cbuf__ half *)(l1_bytes + ${v.dst}), (__gm__ half *)(gm_bytes + ${v.src}),\n    ${v.src_d_value}, asc_load_l2_cache_mode::${input('cache').value},\n    ${v.n_value}, ${v.d_value}, ${v.src_nd_matrix_stride}, ${small});`;
+    q('.nd-board').innerHTML=''; q('[data-intro]').textContent='';
     q('.nd-views').innerHTML=''; q('[data-status]').textContent=error || '矩阵数为 0，本次搬运为空操作。';
     q('[data-play]').disabled=q('[data-seek]').disabled=!frames.length;
     q('[data-seek]').min=0; q('[data-seek]').max=Math.max(0,frames.length-1);
